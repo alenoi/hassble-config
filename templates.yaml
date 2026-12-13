@@ -1,0 +1,86 @@
+# HassBle templates. In the app: Import template -> pick one, then bind the adapter.
+# Standard OBD-II mode 01 PIDs only. Derived values (boost, fuel use) are computed in Home Assistant.
+
+templates:
+  - id: skoda_rapid_12_tsi
+    name: "Škoda Rapid 1.2 TSI"
+    description: "Standard PIDs plus MAP, barometric pressure, wide-range O2 (lambda, current) and fuel system status, for Home Assistant boost and fuel-use sensors. BLE ELM327 adapter, service 18F0."
+    device:
+      id: obd_vehicle_2
+      name: "Rapid"
+      source: obd
+      obd:
+        service_uuid: "18F0"
+        tx_char_uuid: "2AF1"
+        rx_char_uuid: "2AF0"
+        tx_delay: 50ms
+        init_commands: ["ATSP6"]
+      sensors:
+        # Fast sensors publish every second; the default 10 s minimum would hide boost changes.
+        - key: rpm
+          preset: rpm
+          update_interval: 1s
+          publish: { on_change_only: true, min_interval: 1s }
+        - key: speed
+          preset: speed
+          update_interval: 1s
+          publish: { on_change_only: true, min_interval: 1s }
+        - key: throttle
+          preset: throttle
+          update_interval: 1s
+          publish: { on_change_only: true, min_interval: 1s }
+        - { key: engine_load, preset: engine_load, update_interval: 60s }
+        - { key: coolant_temp, preset: coolant_temp, update_interval: 10s }
+        - { key: intake_air_temp, preset: intake_air_temp, update_interval: 10s }
+        - { key: ambient_temp, preset: ambient_temp, update_interval: 10s }
+        - { key: battery_voltage, preset: battery_voltage, update_interval: 60s }
+        - { key: run_time, preset: run_time, update_interval: 60s }
+        # PID 0B: intake manifold absolute pressure, kPa = A
+        - key: map_kpa
+          mode: "01"
+          pid: "0B"
+          formula: "a"
+          unit: kPa
+          device_class: pressure
+          state_class: measurement
+          accuracy_decimals: 0
+          update_interval: 1s
+          publish: { on_change_only: true, min_interval: 1s }
+        # PID 33: absolute barometric pressure, kPa = A
+        - key: baro_kpa
+          mode: "01"
+          pid: "33"
+          formula: "a"
+          unit: kPa
+          device_class: pressure
+          state_class: measurement
+          accuracy_decimals: 0
+          update_interval: 60s
+        # PID 34: wide-range O2 sensor 1. Bytes A,B = equivalence ratio (lambda), C,D = current.
+        - key: o2_lambda
+          mode: "01"
+          pid: "34"
+          formula: "(a*256+b)*2/65536"
+          accuracy_decimals: 3
+          icon: mdi:molecule
+          update_interval: 1s
+          publish: { on_change_only: true, min_interval: 1s }
+        - key: o2_current
+          mode: "01"
+          pid: "34"
+          formula: "(c*256+d)/256-128"
+          unit: mA
+          device_class: current
+          state_class: measurement
+          accuracy_decimals: 2
+          update_interval: 5s
+        # PID 03: fuel system 1 status bitmask. 1 open loop (cold), 2 closed loop,
+        # 4 open loop (load or deceleration fuel cut), 8 open loop (fault), 16 closed loop (fault).
+        - key: fuel_system
+          mode: "01"
+          pid: "03"
+          formula: "a"
+          accuracy_decimals: 0
+          icon: mdi:gas-station
+          update_interval: 5s
+          publish: { on_change_only: true, min_interval: 5s }

@@ -1,0 +1,12 @@
+# HassBle configuration. Devices are imported from templates.yaml in the app,
+# so no device is declared here.
+# Home Assistant URL, token and BLE bindings stay in the app, never in this repo.
+
+version: 1
+
+defaults:
+  publish:
+    on_change_only: true
+    min_interval: 10s
+
+devices: []
