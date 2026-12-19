@@ -4,6 +4,19 @@
 
 version: 1
 
+# HA Rapid BLE fork only (branch ha-rapid-ble). The original HassBle rejects the ext block,
+# so it stays on branch main.
+ext:
+  obd:
+    metrics: true
+    metrics_interval: 10s
+  trip:
+    enabled: true
+    car_id: rapid
+    obd_keys: { speed: speed, rpm: rpm, throttle: throttle, load: engine_load, map: map_kpa }
+  sensors:
+    enabled: true
+
 defaults:
   publish:
     on_change_only: true

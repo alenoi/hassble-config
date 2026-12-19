@@ -15,6 +15,9 @@ templates:
         rx_char_uuid: "2AF0"
         tx_delay: 50ms
         init_commands: ["ATSP6"]
+        # HA Rapid BLE fork keys: faster ELM327 replies. Throughput shows in the diagnostic entities.
+        fast_init: true
+        response_count: true
       sensors:
         # Fast sensors publish every second; the default 10 s minimum would hide boost changes.
         - key: rpm
@@ -29,7 +32,7 @@ templates:
           preset: throttle
           update_interval: 1s
           publish: { on_change_only: true, min_interval: 1s }
-        - { key: engine_load, preset: engine_load, update_interval: 60s }
+        - { key: engine_load, preset: engine_load, update_interval: 1s, publish: { on_change_only: true, min_interval: 1s } }
         - { key: coolant_temp, preset: coolant_temp, update_interval: 10s }
         - { key: intake_air_temp, preset: intake_air_temp, update_interval: 10s }
         - { key: ambient_temp, preset: ambient_temp, update_interval: 10s }
