@@ -16,6 +16,61 @@ ext:
     obd_keys: { speed: speed, rpm: rpm, throttle: throttle, load: engine_load, map: map_kpa }
   sensors:
     enabled: true
+  # Diagnostics (fork P4): PID discovery, VAG mode 22 DIDs, fault codes, clear button with report.
+  # The clear button uploads a report to the HA media folder /media/<report_dir>/ first.
+  # That needs an HA admin user and `media_dirs: local: /media` in the HA config.
+  diag:
+    enabled: true
+    device: obd_vehicle_2
+    report_dir: rapid_reports
+    keep_reports: 20
+    report_vin: false
+    discover_pids: true
+    pid_interval: 30s
+    did_interval: 60s
+    # Mode 22 DIDs, polled one per gap, round robin. A DID that gets NO DATA or 7F three times
+    # in a row is off until the next OBD session; the live log names it.
+    # ALL DIDs below are UNCONFIRMED guesses from other cars of the VAG family (OBDb Skoda,
+    # Simos 18 tables). Check each value on the road before you trust it.
+    dids:
+      - { header: "7E0", did: "147E", key: misfire_cyl1, name: "Misfire count cyl 1", formula: "a*256+b", accuracy_decimals: 0 }
+      - { header: "7E0", did: "1482", key: misfire_cyl2, name: "Misfire count cyl 2", formula: "a*256+b", accuracy_decimals: 0 }
+      - { header: "7E0", did: "1480", key: misfire_cyl3, name: "Misfire count cyl 3", formula: "a*256+b", accuracy_decimals: 0 }
+      - { header: "7E0", did: "147F", key: misfire_cyl4, name: "Misfire count cyl 4", formula: "a*256+b", accuracy_decimals: 0 }
+      - { header: "7E0", did: "13F2", key: knock_retard_cyl1, name: "Knock retard cyl 1", unit: "°", formula: "3*a/8-48", accuracy_decimals: 1 }
+      - { header: "7E0", did: "13F3", key: knock_retard_cyl2, name: "Knock retard cyl 2", unit: "°", formula: "3*a/8-48", accuracy_decimals: 1 }
+      - { header: "7E0", did: "13F4", key: knock_retard_cyl3, name: "Knock retard cyl 3", unit: "°", formula: "3*a/8-48", accuracy_decimals: 1 }
+      - { header: "7E0", did: "13F5", key: knock_retard_cyl4, name: "Knock retard cyl 4", unit: "°", formula: "3*a/8-48", accuracy_decimals: 1 }
+      - { header: "7E0", did: "202F", key: oil_temp, name: "Oil temperature (DID)", unit: "°C", formula: "(a*256+b)/10-273.1", accuracy_decimals: 1 }
+      - { header: "7E0", did: "202A", key: charge_pressure_actual, name: "Charge pressure actual", unit: "mbar", formula: "(a*256+b)*0.08", accuracy_decimals: 0 }
+      - { header: "7E0", did: "2029", key: charge_pressure_specified, name: "Charge pressure specified", unit: "mbar", formula: "(a*256+b)*0.08", accuracy_decimals: 0 }
+      # Off until the trial set above is confirmed. Copy a line up to switch it on.
+      # Alternate misfire sets: 10F7/10FA/10F8/10F5 (cyl 1/2/3/4), 114F/1152/1150/1151 (cyl 1/2/3/4)  formula a*256+b
+      # Misfires per 1000 rev: 1484/1488/1486/1485 and 1147/114A/1148/1149 (cyl 1/2/3/4)  formula a*256+b
+      # Timing correction cyl 1-4: 200A/200B/200C/200D. Signed 16 bit in the source, so negative values would wrap with this formula.
+      # - { did: "200A", key: timing_corr_cyl1, name: "Timing correction cyl 1", unit: "°", formula: "(a*256+b)/100" }
+      # - { did: "1B11", key: charge_actuator_raw, name: "Charge actuator position raw", formula: "a*256+b" }
+      # - { did: "2065", key: charge_actuator_volt, name: "Charge actuator feedback", unit: "V", formula: "(a*256+b)/1000" }
+      # - { did: "3EA7", key: charge_valve_actual, name: "Charge control valve actual", unit: "%", formula: "(a*256+b)/100" }
+      # - { did: "3EA6", key: charge_valve_target, name: "Charge control valve target", unit: "%", formula: "(a*256+b)/100" }
+      # - { did: "39A2", key: wastegate_actual, name: "Wastegate actual", unit: "%", formula: "(a*256+b)/100" }
+      # - { did: "39A3", key: wastegate_specified, name: "Wastegate specified", unit: "%", formula: "(a*256+b)/100" }
+      # - { did: "2027", key: hp_fuel_actual, name: "High fuel pressure actual", unit: "bar", formula: "(a*256+b)/10" }
+      # - { did: "293B", key: hp_fuel_specified, name: "High fuel pressure specified", unit: "bar", formula: "(a*256+b)/10" }
+      # - { did: "F423", key: hp_fuel_rail_kpa, name: "High fuel rail pressure", unit: "kPa", formula: "(a*256+b)*10" }
+      # - { did: "1456", key: lambda_specified, name: "Lambda specified", formula: "(a*256+b)*0.000977" }
+      # - { did: "2003", key: inj_time_avg, name: "Average injection time", unit: "ms", formula: "a/10" }
+      # - { did: "128C", key: inj_time_avg_alt, name: "Average injection time alt", unit: "ms", formula: "(a*16777216+b*65536+c*256+d)/2500" }
+      # - { did: "15E7", key: inj_duration, name: "Effective injection duration", unit: "ms", formula: "(a*16777216+b*65536+c*256+d)/1000" }
+      # - { did: "11BD", key: oil_temp_alt1, name: "Oil temperature alt 1", unit: "°C", formula: "(a*256+b)/10-273.1" }
+      # - { did: "11BE", key: oil_temp_alt2, name: "Oil temperature alt 2", unit: "°C", formula: "(a*256+b)/10-273.1" }
+      # - { did: "1515", key: catalyst_temp, name: "Catalyst temperature (calc)", unit: "°C", formula: "5*a-50" }
+      # - { did: "12FC", key: throttle_adapter, name: "Throttle adapter position", unit: "%", formula: "(a*256+b)/100" }
+      # - { did: "16C5", key: throttle_nominal, name: "Throttle nominal position", unit: "%", formula: "(a*256+b)/128" }
+      # - { did: "1010", key: torque_alt1, name: "Engine torque alt 1", unit: "Nm", formula: "(a*256+b)/10" }
+      # - { did: "2002", key: torque_alt2, name: "Engine torque alt 2", unit: "Nm", formula: "(a*256+b)/10" }
+      # - { did: "437C", key: torque_actual, name: "Actual engine torque", unit: "Nm", formula: "(a*256+b)/10" }
+      # - { did: "100D", key: gear, name: "Gear (engine ECU)", formula: "a" }
 
 defaults:
   publish:
