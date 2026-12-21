@@ -13,6 +13,7 @@ ext:
   trip:
     enabled: true
     car_id: rapid
+    publish_interval: 1s
     obd_keys: { speed: speed, rpm: rpm, throttle: throttle, load: engine_load, map: map_kpa }
   sensors:
     enabled: true
